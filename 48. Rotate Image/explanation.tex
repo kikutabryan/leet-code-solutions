@@ -1,0 +1,198 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{geometry}
+\usepackage{tikz}
+\usetikzlibrary{matrix,arrows.meta,positioning}
+\geometry{margin=1in}
+
+\title{Understanding 90° Clockwise Matrix Rotation via Transpose and Reverse}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Goal}
+Intuitively understand how to derive an algorithm to rotate an \(n \times n\) matrix \( A \) by \(90^\circ\) clockwise in place.
+
+\section*{1. Draw it Out}
+Sometimes the best practice is to just draw out what the question asks with an example, and try to identify patterns visually. For this, we will draw out an original matrix \( A \), and then what matrix \( A \) looks like after a \(90^\circ\) clockwise rotation. Arrows will also be added indicating the axis of \( A \), and how those axis of \( A \) appear in the new rotated matrix \( B \).
+
+\begin{center}
+    \begin{tikzpicture}
+        % Original matrix
+        \matrix (m) [matrix of math nodes,
+            nodes={draw, minimum size=10mm, anchor=center},
+            column sep=-\pgflinewidth,
+            row sep=-\pgflinewidth] {
+            1 & 2 & 3 \\
+            4 & 5 & 6 \\
+            7 & 8 & 9 \\
+        };
+
+        % Row arrow (pointing right)
+        \draw[-{Stealth[length=3mm]}, very thick, blue]
+        ([yshift=8mm]m-1-1.north west) --
+        node[above, midway] {\(n\)}
+        ([yshift=8mm]m-1-3.north east);
+
+        % Column arrow (pointing down)
+        \draw[-{Stealth[length=3mm]}, very thick, red]
+        ([xshift=-8mm]m-1-1.north west) --
+        node[left, midway, rotate=90, anchor=south] {\(m\)}
+        ([xshift=-8mm]m-3-1.south west);
+
+        % Label A
+        \node[below=3mm of m] {\textbf{Matrix A}};
+
+        % Rotation arrow
+        \draw[-{Stealth[length=4mm]}, very thick, black]
+        ([xshift=15mm]m.east) --
+        node[above=2mm, midway] {90° clockwise}
+        ([xshift=40mm]m.east);
+
+        % Rotated matrix
+        \matrix (r) [matrix of math nodes,
+            nodes={draw, minimum size=10mm, anchor=center},
+            column sep=-\pgflinewidth,
+            row sep=-\pgflinewidth,
+            anchor=west,
+            xshift=55mm] at (m.east) {
+            7 & 4 & 1 \\
+            8 & 5 & 2 \\
+            9 & 6 & 3 \\
+        };
+
+        % Rotated: n is now vertical (pointing down)
+        \draw[-{Stealth[length=3mm]}, very thick, blue]
+        ([xshift=-8mm]r-1-1.north west) --
+        node[left, midway, rotate=90, anchor=south] {\(n\)}
+        ([xshift=-8mm]r-3-1.south west);
+
+        % Rotated: m is now horizontal (pointing left - reversed)
+        \draw[-{Stealth[length=3mm]}, very thick, red]
+        ([yshift=8mm]r-1-3.north east) --
+        node[above, midway] {\(m\)}
+        ([yshift=8mm]r-1-1.north west);
+
+        % Label B
+        \node[below=3mm of r] {\textbf{Matrix B}};
+    \end{tikzpicture}
+\end{center}
+
+\section*{2. Recognize a Pattern}
+Let's now focus on what we have drawn. If we just look at the arrows and ignore the actual elements in the matrices, we see the following:
+
+\begin{center}
+    \begin{tikzpicture}
+        % Matrix A arrows
+        \coordinate (A) at (0,0);
+
+        % n arrow (horizontal, pointing right)
+        \draw[-{Stealth[length=3mm]}, very thick, blue]
+        (A) -- node[above, midway] {\(n\)} ++(3,0);
+
+        % m arrow (vertical, pointing down)
+        \draw[-{Stealth[length=3mm]}, very thick, red]
+        (A) -- node[left, midway] {\(m\)} ++(0,-3);
+
+        % Label A
+        \node at (1.5, -3.8) {\textbf{Matrix A}};
+
+        % Rotation arrow
+        \draw[-{Stealth[length=4mm]}, very thick, black]
+        (4, -1.5) -- node[above=2mm, midway] {90° clockwise} ++(3,0);
+
+        % Matrix B arrows
+        \coordinate (B) at (10.5,0);
+
+        % n arrow (vertical, pointing down)
+        \draw[-{Stealth[length=3mm]}, very thick, blue]
+        (B) -- node[left, midway] {\(n\)} ++(0,-3);
+
+        % m arrow (horizontal, pointing left - reversed)
+        \draw[-{Stealth[length=3mm]}, very thick, red]
+        (B) -- node[above, midway] {\(m\)} ++(-3,0);
+
+        % Label B
+        \node at (9, -3.8) {\textbf{Matrix B}};
+    \end{tikzpicture}
+\end{center}
+
+I'd encourage you to now take a second to reflect on what patterns you see in the arrows drawn below, and how they have transformed from matrix \( A \) to matrix \( B \).
+
+\section*{3. Formulate a Solution}
+Let's start by listing out the obvious:
+\begin{itemize}
+    \item Axis \(n\) in matrix \(B\) has \textbf{swapped} with axis \(m\) in matrix \(A\).
+    \item Axis \(m\) in matrix \(B\) has \textbf{swapped} with axis \(n\) in matrix \(A\), and it has been \textbf{reversed}.
+\end{itemize}
+
+The question then becomes: how can we make these changes when going from matrix \(A\) to matrix \(B\)? In order to \textbf{swap} the two axes, we can use the \textbf{transpose} operation. This would swap \(m\) and \(n\) into the appropriate places. To line everything up, we then \textbf{reverse} each row (the \(m\) direction).
+
+\begin{center}
+    \begin{tikzpicture}
+        % Matrix A (original)
+        \coordinate (A) at (0,0);
+
+        % n arrow (horizontal, pointing right)
+        \draw[-{Stealth[length=3mm]}, very thick, blue]
+        (A) -- node[above, midway] {\(n\)} ++(2.5,0);
+
+        % m arrow (vertical, pointing down)
+        \draw[-{Stealth[length=3mm]}, very thick, red]
+        (A) -- node[left, midway] {\(m\)} ++(0,-2.5);
+
+        % Label
+        \node at (1.25, -3.3) {\textbf{Matrix A}};
+
+        % Arrow to transpose
+        \draw[-{Stealth[length=4mm]}, very thick, black]
+        (3.5, -1.25) -- node[above=2mm, midway] {transpose} ++(2.5,0);
+
+        % After transpose
+        \coordinate (T) at (7.5,0);
+
+        % n arrow (vertical, pointing down) - was horizontal
+        \draw[-{Stealth[length=3mm]}, very thick, blue]
+        (T) -- node[left, midway] {\(n\)} ++(0,-2.5);
+
+        % m arrow (horizontal, pointing right) - was vertical
+        \draw[-{Stealth[length=3mm]}, very thick, red]
+        (T) -- node[above, midway] {\(m\)} ++(2.5,0);
+
+        % Label
+        \node at (8.75, -3.3) {\textbf{After Transpose}};
+
+        % Arrow to reverse m
+        \draw[-{Stealth[length=4mm]}, very thick, black]
+        (11, -1.25) -- node[above=2mm, midway] {reverse \(m\)} ++(2.5,0);
+
+        % Matrix B (final)
+        \coordinate (B) at (15.5,0);
+
+        % n arrow (vertical, pointing down)
+        \draw[-{Stealth[length=3mm]}, very thick, blue]
+        (B) -- node[left, midway] {\(n\)} ++(0,-2.5);
+
+        % m arrow (horizontal, pointing left - reversed)
+        \draw[-{Stealth[length=3mm]}, very thick, red]
+        (B) -- node[above, midway] {\(m\)} ++(-2.5,0);
+
+        % Label
+        \node at (14.25, -3.3) {\textbf{Matrix B}};
+    \end{tikzpicture}
+\end{center}
+
+Let's now test this with the original matrix from section 1. Pick the element with value 2, which starts at row 0, column 1. If we apply the process we just formulated, we should see:
+\begin{itemize}
+    \item Matrix \(A\) (original): row = 0, col = 1
+    \item After transpose: row = 1, col = 0
+    \item After reversing each row: row = 1, col = 2
+\end{itemize}
+
+Looking back at matrix \(B\) in section 1, we can confirm that the value 2 does indeed end up at row 1, column 2.
+
+
+\end{document}
